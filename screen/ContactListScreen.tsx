@@ -50,6 +50,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ContactList'>;
 
 const ContactListScreen = ({ navigation }: Props) => {
   // CONTEXT: JSONPLACEHOLDER API
+  
 
   const {
     contacts: contextContacts,
@@ -125,6 +126,7 @@ const ContactListScreen = ({ navigation }: Props) => {
     }
   }, [dispatch, usersStatus]);
 
+
   // CONVERT DUMMYJSON USERS TO CONTACT
 
   const reduxUsers: Contact[] = users
@@ -150,6 +152,18 @@ const ContactListScreen = ({ navigation }: Props) => {
     ...reduxUsers,
     ...jsonPlaceholderContacts,
   ];
+
+// to see contact id 
+ // Display all contact IDs and names
+useEffect(() => {
+  console.log(
+    'All Contact IDs:',
+    allContacts.map(contact => ({
+      id: contact.id,
+      name: contact.name,
+    })),
+  );
+}, [allContacts]);
 
   // DEBOUNCING
 
@@ -374,6 +388,8 @@ const ContactListScreen = ({ navigation }: Props) => {
       }),
     );
   };
+
+
 
   // HEADER COMPONENT
 
