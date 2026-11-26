@@ -1,4 +1,3 @@
-
 import axios from 'axios';
 
 // JSONPlaceholder contact type
@@ -14,7 +13,6 @@ export type ApiContact = {
 // JSONPlaceholder API instance
 const api = axios.create({
   baseURL: 'https://jsonplaceholder.typicode.com',
-  timeout: 15000,
 });
 
 // Fetch contacts from JSONPlaceholder
@@ -32,3 +30,4 @@ export const getContacts = async (): Promise<ApiContact[]> => {
     throw error;
   }
 };
+

@@ -29,6 +29,7 @@ import { toggleFavorite, clearFavorites } from '../redux/slice/contactSlice';
 import ArrowIconpng from '../assets/icons/arrow.png';
 
 import DeleteIcon from '../assets/icons/delete.svg';
+import HeartIcon from '../assets/icons/heart.svg';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Favorites'>;
 
@@ -58,14 +59,14 @@ const FavoritesScreen = ({ navigation }: Props) => {
   const isDark = theme === 'dark';
 
   const colors = {
-    background: isDark ? '#101820' : '#F4F7FB',
+    background: isDark ? '#101820' : '#f8fbff',
     surface: isDark ? '#1B2935' : '#FFFFFF',
     card: isDark ? '#223442' : '#F8FAFC',
 
     text: isDark ? '#F1F5F9' : '#172B3A',
     secondaryText: isDark ? '#A8BAC8' : '#64748B',
 
-    border: isDark ? '#344957' : '#E2E8F0',
+    border: isDark ? '#eb2009' : '#fd0909',
 
     primary: isDark ? '#0F9F91' : '#0D9488',
     primaryText: '#FFFFFF',
@@ -75,9 +76,12 @@ const FavoritesScreen = ({ navigation }: Props) => {
     avatarBackground: isDark ? '#294653' : '#DCEFEB',
     avatarText: isDark ? '#5EEAD4' : '#0F766E',
 
-    favoriteBackground: isDark ? '#3A2B35' : '#FCE7EF',
+    favoriteBackground: isDark ? '#3A2B35' : '#ffffff',
     favoriteText: isDark ? '#FDA4AF' : '#BE185D',
   };
+  const textColor = isDark ? '#FFFFFF' : '#203746';
+  const cardColor = isDark ? '#102B3B' : '#d7f1f4';
+  const secondaryText = isDark ? '#A9BBC5' : '#71818D';
 
   // Convert DummyJSON users into Contact format
   const formattedApiUsers: Contact[] = apiUsers.map(user => ({
@@ -157,37 +161,20 @@ const FavoritesScreen = ({ navigation }: Props) => {
         </View>
 
         {/* Favorite Count and Clear Button */}
-        <View style={styles.favorite}>
-          {/* Total Favorites */}
-          <View
-            style={[styles.countContainer, { backgroundColor: colors.primary }]}
-          >
-            <Text style={styles.countLabel}>Total Favorites</Text>
-
-            <Text style={styles.count}>{favoriteContacts.length}</Text>
+        <View style={[styles.favoriteBanner, { backgroundColor: cardColor }]}>
+          <View style={styles.favoriteIconContainer}>
+            <HeartIcon width={23} height={23} />
           </View>
 
-          {/* Clear Favorites Button */}
-          <Pressable
-            style={[
-              styles.clearButton,
-              {
-                backgroundColor: colors.favoriteBackground,
-                borderColor: colors.border,
-              },
-              favoriteContacts.length === 0 && styles.disabledButton,
-            ]}
-            disabled={favoriteContacts.length === 0}
-            onPress={handleClearFavorites}
-          >
-            <View style={styles.clearFavorite}>
-              <Text style={[styles.buttonText, { color: colors.favoriteText }]}>
-                Clear Favorites
-              </Text>
+          <View style={styles.favoriteInfo}>
+            <Text style={[styles.favoriteTitle, { color: textColor }]}>
+              Favorites
+            </Text>
 
-              <DeleteIcon width={18} height={18} />
-            </View>
-          </Pressable>
+            <Text style={[styles.favoriteSubtitle, { color: secondaryText }]}>
+              {favorites.length} contacts
+            </Text>
+          </View>
         </View>
 
         {/* Favorite Contacts List */}
@@ -223,6 +210,27 @@ const FavoritesScreen = ({ navigation }: Props) => {
           )}
         />
       </View>
+
+      {/* Clear Favorites Button */}
+      <Pressable
+        style={[
+          styles.clearButton,
+          {
+            backgroundColor: colors.favoriteBackground,
+            borderColor: colors.border,
+          },
+          favoriteContacts.length === 0 && styles.disabledButton,
+        ]}
+        disabled={favoriteContacts.length === 0}
+        onPress={handleClearFavorites}
+      >
+        <View style={styles.clearFavorite}>
+          <DeleteIcon width={23} height={23} />
+          <Text style={[styles.buttonText, { color: colors.favoriteText }]}>
+            Clear Favorites
+          </Text>
+        </View>
+      </Pressable>
     </SafeAreaView>
   );
 };
@@ -282,10 +290,11 @@ const styles = StyleSheet.create({
   clearButton: {
     paddingVertical: 11,
     paddingHorizontal: 12,
-    borderRadius: 10,
+    borderRadius: 20,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    marginBottom: 35,
   },
 
   clearFavorite: {
@@ -295,8 +304,8 @@ const styles = StyleSheet.create({
   },
 
   buttonText: {
-    fontSize: 13,
-    fontWeight: 'bold',
+    fontSize: 15,
+    fontWeight: '400',
   },
 
   disabledButton: {
@@ -319,5 +328,36 @@ const styles = StyleSheet.create({
     height: 24,
     padding: 13,
     borderRadius: 13,
+  },
+  favoriteBanner: {
+    marginTop: 9,
+    marginBottom: 12,
+    borderRadius: 10,
+    padding: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    elevation: 2,
+  },
+  favoriteIconContainer: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#f0dee1',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  favoriteInfo: {
+    flex: 1,
+    marginLeft: 12,
+  },
+
+  favoriteTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+
+  favoriteSubtitle: {
+    fontSize: 11,
+    marginTop: 3,
   },
 });

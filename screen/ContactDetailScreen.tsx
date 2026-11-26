@@ -397,6 +397,10 @@ const ContactDetailsScreen = ({ route, navigation }: Props) => {
             {isFavorite ? 'Yes ❤️' : 'No'}
           </Text>
         </View>
+
+        {/* <View>
+          <Text>Edit</Text>
+        </View> */}
       </View>
     </ScrollView>
   );

@@ -5,13 +5,15 @@ import { configureStore } from '@reduxjs/toolkit';
 import contactsReducer from './slice/contactSlice';
 import settingsReducer from './slice/settingsSlice';
 import usersReducer from './slice/usersSlice';
-
+import paymentReducer from './slice/paymentSlice'
 // Create Redux Store
 export const store = configureStore({
   reducer: {
     contacts: contactsReducer,
     settings: settingsReducer,
     users: usersReducer,
+    payment: paymentReducer,
+
   },
 });
 

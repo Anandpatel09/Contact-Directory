@@ -112,17 +112,14 @@ const App = () => {
         console.log('Notification permission denied');
         return;
       }
-
+      console.log("message remotejndv dsd    vdf c  ",remoteMessage );
       const contactId = remoteMessage.data?.contactId;
-
       // Show foreground notification banner
       setNotification({
         title: remoteMessage.notification?.title || 'New Notification',
-
         message:
           remoteMessage.notification?.body ||
           'You have received a new message.',
-
         contactId: typeof contactId === 'string' ? contactId : undefined,
       });
     });
@@ -148,7 +145,6 @@ const App = () => {
   }, []);
 
   // STEP 4: Handle terminated app notification taps
-
   useEffect(() => {
     // Check whether the app was launched by tapping a notification
     getInitialNotification(getMessaging())
@@ -166,7 +162,6 @@ const App = () => {
   }, []);
 
   // STEP 5: Render application
-
   return (
     <Provider store={store}>
       {/* Restore saved Redux state */}

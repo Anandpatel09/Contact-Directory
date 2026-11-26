@@ -126,7 +126,7 @@ const ContactCard = ({
             <DeleteIcon
               width={20}
               height={20}
-              // color={isDark ? '#FF5252' : '#ec2121'}
+              color={isDark ? '#FF5252' : '#ec2121'}
             />
           </Pressable>
         )}
@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: 82,
-    marginBottom: 10,
+    marginBottom: 3,
   },
 
   // Grid / Cards Mode

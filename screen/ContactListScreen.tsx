@@ -10,12 +10,16 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  TouchableOpacity,
   View,
 } from 'react-native';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type {
+  NativeStackNavigationProp,
+  NativeStackScreenProps,
+} from '@react-navigation/native-stack';
 
 import type { RootStackParamList } from '../navigation/types';
 
@@ -50,7 +54,6 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ContactList'>;
 
 const ContactListScreen = ({ navigation }: Props) => {
   // CONTEXT: JSONPLACEHOLDER API
-  
 
   const {
     contacts: contextContacts,
@@ -126,7 +129,6 @@ const ContactListScreen = ({ navigation }: Props) => {
     }
   }, [dispatch, usersStatus]);
 
-
   // CONVERT DUMMYJSON USERS TO CONTACT
 
   const reduxUsers: Contact[] = users
@@ -152,18 +154,6 @@ const ContactListScreen = ({ navigation }: Props) => {
     ...reduxUsers,
     ...jsonPlaceholderContacts,
   ];
-
-// to see contact id 
- // Display all contact IDs and names
-useEffect(() => {
-  console.log(
-    'All Contact IDs:',
-    allContacts.map(contact => ({
-      id: contact.id,
-      name: contact.name,
-    })),
-  );
-}, [allContacts]);
 
   // DEBOUNCING
 
@@ -389,8 +379,6 @@ useEffect(() => {
     );
   };
 
-
-
   // HEADER COMPONENT
 
   const renderHeader = () => {
@@ -410,6 +398,7 @@ useEffect(() => {
             <View>
               <LogoutButton />
             </View>
+
             <View>
               {/* Theme Toggle */}
 
@@ -422,9 +411,24 @@ useEffect(() => {
               </Pressable>
             </View>
           </View>
+          {/* PAYMENT BUTTON */}
+          {/*  */}
+          <Pressable
+            style={styles.paymentButton}
+            onPress={() => navigation.navigate('PaymentDemo')}
+          >
+            <Text style={styles.paymentButtonText}>
+              Buy Contact Booklet - ₹199
+            </Text>
+          </Pressable>
+          <TouchableOpacity
+            style={styles.historyButton}
+            onPress={() => navigation.navigate('PaymentHistory')}
+          >
+            <Text style={styles.historyButtonText}>Payment History</Text>
+          </TouchableOpacity>
 
           {/* FAVORITES BANNER */}
-
           <Pressable
             style={[styles.favoriteBanner, { backgroundColor: cardColor }]}
             onPress={() => navigation.navigate('Favorites')}
@@ -517,10 +521,6 @@ useEffect(() => {
           <Text style={[styles.sectionTitle, { color: textColor }]}>
             All Contacts
           </Text>
-
-          {/* <Text style={[styles.contactCount, { color: secondaryText }]}>
-            {displayedContacts.length} contacts
-          </Text> */}
         </View>
 
         {/* API LOADING */}
@@ -722,200 +722,6 @@ useEffect(() => {
 
 export default ContactListScreen;
 
-// STYLES
-
-// const styles = StyleSheet.create({
-//   safeArea: {
-//     flex: 1,
-//   },
-
-//   container: {
-//     flex: 1,
-//     paddingHorizontal: 12,
-//   },
-
-//   loadingContainer: {
-//     flex: 1,
-//     justifyContent: 'center',
-//     alignItems: 'center',
-//   },
-
-//   loadingText: {
-//     fontSize: 16,
-//     color: '#555555',
-//     marginTop: 12,
-//   },
-
-//   title: {
-//     fontSize: 25,
-//     fontWeight: 'bold',
-//     marginTop: 8,
-//   },
-
-//   subtitle: {
-//     fontSize: 14,
-//     marginTop: 4,
-//   },
-
-//   favoriteCount: {
-//     fontSize: 15,
-//     fontWeight: '600',
-//     marginTop: 10,
-//     marginBottom: 10,
-//   },
-
-//   searchInput: {
-//     borderWidth: 1,
-//     borderRadius: 10,
-//     padding: 12,
-//     marginBottom: 10,
-//   },
-
-//   addButton: {
-//     backgroundColor: '#2196F3',
-//     padding: 12,
-//     borderRadius: 8,
-//     alignItems: 'center',
-//     marginBottom: 10,
-//   },
-
-//   favoritesButton: {
-//     backgroundColor: '#650B29',
-//     padding: 12,
-//     borderRadius: 8,
-//     alignItems: 'center',
-//     marginBottom: 12,
-//   },
-
-//   buttonText: {
-//     color: '#FFFFFF',
-//     fontWeight: 'bold',
-//   },
-
-//   settingsContainer: {
-//     padding: 12,
-//     marginBottom: 10,
-//   },
-
-//   settingsTitle: {
-//     fontSize: 18,
-//     fontWeight: 'bold',
-//     marginBottom: 10,
-//   },
-
-//   settingButton: {
-//     padding: 12,
-//     borderRadius: 8,
-//     marginBottom: 8,
-//   },
-
-//   settingButtonText: {
-//     fontSize: 15,
-//     fontWeight: '600',
-//   },
-
-//   layoutContainer: {
-//     flexDirection: 'row',
-//     justifyContent: 'flex-end',
-//     paddingVertical: 5,
-//     gap: 10,
-//   },
-
-//   layoutButton: {
-//     paddingVertical: 10,
-//     paddingHorizontal: 18,
-//     borderRadius: 8,
-//     backgroundColor: '#DDDDDD',
-//   },
-
-//   activeLayoutButton: {
-//     backgroundColor: '#90CAF9',
-//   },
-
-//   layoutButtonText: {
-//     color: '#222222',
-//     fontWeight: '600',
-//   },
-
-//   columnWrapper: {
-//     justifyContent: 'space-between',
-//   },
-
-//   cardWrapper: {
-//     flex: 1,
-//     marginHorizontal: 5,
-//     marginBottom: 12,
-//   },
-
-//   listWrapper: {
-//     width: '100%',
-//     marginBottom: 10,
-//   },
-
-//   listContent: {
-//     paddingTop: 8,
-//     paddingBottom: 25,
-//     flexGrow: 1,
-//   },
-
-//   emptyText: {
-//     textAlign: 'center',
-//     marginTop: 35,
-//     fontSize: 16,
-//   },
-
-//   errorContainer: {
-//     backgroundColor: '#FDECEC',
-//     borderRadius: 8,
-//     padding: 10,
-//     marginBottom: 8,
-//   },
-
-//   errorText: {
-//     color: '#B00020',
-//     marginBottom: 8,
-//   },
-
-//   retryButton: {
-//     backgroundColor: '#D9534F',
-//     padding: 10,
-//     borderRadius: 6,
-//     alignItems: 'center',
-//     marginVertical: 10,
-//   },
-
-//   usersSection: {
-//     marginTop: 15,
-//     marginBottom: 15,
-//   },
-
-//   sectionTitle: {
-//     fontSize: 19,
-//     fontWeight: 'bold',
-//     marginBottom: 10,
-//     marginTop: 8,
-//   },
-
-//   usersLoading: {
-//     flexDirection: 'row',
-//     alignItems: 'center',
-//     justifyContent: 'center',
-//     padding: 15,
-//   },
-
-//   footerText: {
-//     fontSize: 14,
-//     marginLeft: 8,
-//   },
-
-//   noMoreText: {
-//     textAlign: 'center',
-//     color: '#777777',
-//     padding: 20,
-//     fontSize: 14,
-//   },
-// });
-
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
@@ -1040,7 +846,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginHorizontal: 14,
     padding: 4,
-    borderRadius: 10,
+    borderRadius: 20,
     marginBottom: 15,
   },
 
@@ -1050,7 +856,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingVertical: 9,
-    borderRadius: 8,
+    borderRadius: 20,
     gap: 7,
   },
 
@@ -1223,6 +1029,36 @@ const styles = StyleSheet.create({
 
   buttonText: {
     color: '#FFFFFF',
+    fontWeight: 'bold',
+  },
+  paymentButton: {
+    backgroundColor: '#173043',
+    // marginHorizontal: 14,
+
+    marginTop: 4,
+    padding: 14,
+    marginRight: 120,
+    borderRadius: 10,
+
+    alignItems: 'center',
+  },
+
+  paymentButtonText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: 'bold',
+  },
+  historyButton: {
+    backgroundColor: '#091a3e',
+    padding: 12,
+    borderRadius: 10,
+    alignItems: 'center',
+    marginVertical: 10,
+  },
+
+  historyButtonText: {
+    color: '#FFFFFF',
+    fontSize: 15,
     fontWeight: 'bold',
   },
 });

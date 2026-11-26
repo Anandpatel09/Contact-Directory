@@ -1,12 +1,3 @@
-// export type RootStackParamList = {
-//   ContactList: undefined;
-
-//   Favorites: undefined;
-
-//   ContactDetails: {
-//     contactId: string;
-//   };
-// };
 export type RootStackParamList = {
   ContactList: undefined;
 
@@ -18,4 +9,13 @@ export type RootStackParamList = {
   //firebase authentication screen
   PhoneLogin: undefined;
   OtpVerification: undefined;
+  PaymentDemo: undefined;
+  PaymentSuccess: {
+    paymentId: string;
+  };
+
+  PaymentFailure: {
+    message: string;
+  };
+  PaymentHistory: undefined;
 };

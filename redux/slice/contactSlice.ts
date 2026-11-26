@@ -4,6 +4,7 @@ import type { Contact } from '../../Components/ContactForm';
 type ContactState = {
   localContacts: Contact[];
   favorites: string[];
+  
 };
 
 const initialState: ContactState = {

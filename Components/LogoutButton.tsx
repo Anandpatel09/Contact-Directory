@@ -1,29 +1,25 @@
 import React from 'react';
-import {Alert, Pressable, Text, StyleSheet} from 'react-native';
-import {getAuth, signOut} from '@react-native-firebase/auth';
+import { Alert, Pressable, Text, StyleSheet } from 'react-native';
+import { getAuth, signOut } from '@react-native-firebase/auth';
 
 const LogoutButton = () => {
   const handleLogout = () => {
-    Alert.alert(
-      'Logout',
-      'Are you sure you want to logout?',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
+    Alert.alert('Logout', 'Are you sure you want to logout?', [
+      {
+        text: 'Cancel',
+        style: 'cancel',
+      },
+      {
+        text: 'Logout',
+        onPress: async () => {
+          try {
+            await signOut(getAuth());
+          } catch (error) {
+            Alert.alert('Error', 'Unable to logout.');
+          }
         },
-        {
-          text: 'Logout',
-          onPress: async () => {
-            try {
-              await signOut(getAuth());
-            } catch (error) {
-              Alert.alert('Error', 'Unable to logout.');
-            }
-          },
-        },
-      ],
-    );
+      },
+    ]);
   };
 
   return (
@@ -36,14 +32,15 @@ const LogoutButton = () => {
 const styles = StyleSheet.create({
   button: {
     backgroundColor: '#E53935',
-    padding: 12,
+    padding: 8,
     borderRadius: 8,
     alignItems: 'center',
+    elevation: 4,
   },
   buttonText: {
     color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontSize: 14,
+    fontWeight: '400',
   },
 });
 

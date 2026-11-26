@@ -1,13 +1,6 @@
-
 import React from 'react';
 
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  Platform,
-} from 'react-native';
+import { View, Text, StyleSheet, Pressable, Platform } from 'react-native';
 
 interface NotificationBannerProps {
   title: string;
@@ -26,7 +19,7 @@ const NotificationBanner = ({
     <Pressable
       style={styles.container}
       onPress={onPress}
-      android_ripple={{color: '#E5E7EB'}}
+      android_ripple={{ color: '#E5E7EB' }}
     >
       {/* Notification Icon */}
       <View style={styles.iconContainer}>
@@ -37,7 +30,7 @@ const NotificationBanner = ({
       <View style={styles.textContainer}>
         <View style={styles.header}>
           <Text style={styles.appName}>Contact Directory</Text>
-          <Text style={styles.time}>Now</Text>
+          {/* <Text style={styles.time}>Now</Text> */}
         </View>
 
         <Text style={styles.title} numberOfLines={1}>
@@ -50,11 +43,7 @@ const NotificationBanner = ({
       </View>
 
       {/* Close Button */}
-      <Pressable
-        onPress={onClose}
-        style={styles.closeButton}
-        hitSlop={10}
-      >
+      <Pressable onPress={onClose} style={styles.closeButton} hitSlop={10}>
         <Text style={styles.close}>✕</Text>
       </Pressable>
     </Pressable>
@@ -64,19 +53,19 @@ const NotificationBanner = ({
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    top: Platform.OS === 'android' ? 12 : 55,
+    top: Platform.OS === 'android' ? 53 : 55,
     left: 15,
     right: 15,
 
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 15,
+    backgroundColor: '#ffffff',
+    borderRadius: 10,
+    padding: 12,
 
     flexDirection: 'row',
     alignItems: 'center',
 
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: '#000000',
 
     elevation: 10,
 
@@ -94,15 +83,17 @@ const styles = StyleSheet.create({
   iconContainer: {
     width: 42,
     height: 42,
-    borderRadius: 12,
-    backgroundColor: '#EEF2FF',
+    borderRadius: 100,
+    backgroundColor: '#96a4d1',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
+    marginRight: 14,
   },
 
   icon: {
-    fontSize: 21,
+    fontSize: 18,
+    marginLeft:2,
+    marginBottom:2,
   },
 
   textContainer: {
@@ -143,13 +134,19 @@ const styles = StyleSheet.create({
 
   closeButton: {
     padding: 5,
-    alignSelf: 'flex-start',
+    // alignSelf: 'flex-start',
+    width: 42,
+    height: 42,
+    borderRadius: 100,
+    backgroundColor: '#bc6f6f',
   },
 
   close: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#9CA3AF',
+    color: '#000000',
+    marginLeft: 7,
+    marginTop: 3,
   },
 });
 
