@@ -77,3 +77,10 @@ yarn-error.log
 .env
 .env.*
 !.env.example
+
+# Android signing credentials
+*.keystore
+*.jks
+
+# Local signing configuration
+android/keystore.properties
