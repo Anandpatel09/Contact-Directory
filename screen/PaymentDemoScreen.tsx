@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 
-import { API_BASE_URL, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET } from '@env';
+import { RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET } from '@env';
 import RazorpayCheckout from 'react-native-razorpay';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/types';
@@ -25,104 +25,6 @@ const PaymentDemoScreen = ({ navigation }: Props) => {
   const dispatch = useAppDispatch();
 
   //razorpay order api
-
-  // const handlePayment = async () => {
-  //   try {
-  //     //  create a Razorpay order
-  //     setLoading(true);
-  //     const response = await axios.post(
-  //       'https://api.razorpay.com/v1/orders',
-  //       {
-  //         amount: 19900,
-  //         currency: 'INR',
-  //       },
-  //       {
-  //         auth: {
-  //           username: RAZORPAY_KEY_ID,
-  //           password: RAZORPAY_KEY_SECRET,
-  //         },
-  //         headers: {
-  //           'Content-Type': 'application/json',
-  //         },
-  //       },
-  //     );
-
-  //     console.log(' response from Rayzorpay API ------->:', response.data);
-
-  //     const orderData = response.data;
-  //     if (!orderData.id) {
-  //       throw new Error('Order ID not received');
-  //     }
-  //     // Open Razorpay Checkout
-  //     const options = {
-  //       description: 'Payment for Contact Booklet',
-  //       currency: orderData.currency,
-  //       key: RAZORPAY_KEY_ID,
-  //       amount: orderData.amount,
-  //       name: 'Contact Directory',
-  //       order_id: orderData.id,
-
-  //       prefill: {
-  //         email: 'test@example.com',
-  //         contact: '9999999999',
-  //         name: 'Anand Patel',
-  //       },
-
-  //       theme: {
-  //         color: '#091a3e',
-  //       },
-  //     };
-
-  //     const paymentData = await RazorpayCheckout.open(options);
-
-  //     console.log('payment data from Razorpay checkout', paymentData);
-
-  //     // /checkout data
-
-  //     // 1. Combine order_id and payment_id with a pipe (|)
-  //     const payload = `${paymentData.razorpay_order_id}|${paymentData.razorpay_payment_id}`;
-
-  //     // 2. Generate the HMAC-SHA256 hex string
-  //     const generatedSignature = CryptoJS.HmacSHA256(
-  //       payload,
-  //       RAZORPAY_KEY_SECRET,
-  //     ).toString(CryptoJS.enc.Hex);
-
-  //     // 3. Compare with Razorpay's signature
-  //     if (generatedSignature === paymentData.razorpay_signature) {
-  //       console.log('Payment Verified Successfully!');
-  //       // storing the data for  payment history
-  //       const newPayment: PaymentHistory = {
-  //         id: paymentData.razorpay_payment_id,
-  //         amount: orderData.amount,
-  //         paymentId: paymentData.razorpay_payment_id,
-  //         orderId: paymentData.razorpay_order_id,
-  //         status: 'success',
-  //         created_at: orderData.created_at,
-  //       };
-  //       console.log(
-  //         'newdata from razorpay api and rarorpaychekout',
-  //         newPayment,
-  //       );
-  //       dispatch(addPayment(newPayment));
-
-  //       // navigate to payment success
-  //       navigation.replace('PaymentSuccess', {
-  //         paymentId: paymentData.razorpay_payment_id,
-  //       });
-  //     }
-  //   } catch (error: any) {
-  //     console.log('Razorpay APi Error', error);
-
-  //     //navigate to payment failure
-  //     navigation.replace('PaymentFailure', {
-  //       message: error?.description || 'Payment failed',
-  //     });
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
-
   const handlePayment = async () => {
     let orderData: any = null;
 

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 import {
   ActivityIndicator,
@@ -19,7 +19,7 @@ import { useContacts } from '../context/ContactContext';
 
 import { useAppDispatch, useAppSelector } from '../redux/hooks/reduxHooks';
 
-import { toggleFavorite } from '../redux/slice/contactSlice';
+import { toggleFavorite, updateContact } from '../redux/slice/contactSlice';
 
 import type { Contact } from '../Components/ContactForm';
 
@@ -29,6 +29,7 @@ import EmailIcon from '../assets/icons/email.svg';
 import ShareIcon from '../assets/icons/share.svg';
 import CopyIcon from '../assets/icons/copy.svg';
 import ArrowIconpng from '../assets/icons/arrow.png';
+import EditIcon from '../assets/icons/edit.svg';
 
 import {
   copyContact,
@@ -37,12 +38,14 @@ import {
   openSms,
   shareContact,
 } from '../utils/contactActions';
+import ContactForm from '../Components/ContactForm';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ContactDetails'>;
 
 const ContactDetailsScreen = ({ route, navigation }: Props) => {
   const { contactId } = route.params;
 
+  const [isEditVisible, setIsEditVisible] = useState(false);
   // Context API contacts
   const { contacts: contextContacts, isLoading: contextLoading } =
     useContacts();
@@ -66,20 +69,14 @@ const ContactDetailsScreen = ({ route, navigation }: Props) => {
     background: isDark ? '#101820' : '#F4F7FB',
     surface: isDark ? '#1B2935' : '#FFFFFF',
     card: isDark ? '#223442' : '#F8FAFC',
-
     text: isDark ? '#F1F5F9' : '#172B3A',
     secondaryText: isDark ? '#A8BAC8' : '#64748B',
-
     border: isDark ? '#344957' : '#E2E8F0',
-
     primary: isDark ? '#0F9F91' : '#0D9488',
     primaryText: '#FFFFFF',
-
     iconBackground: isDark ? '#4a6d7d' : '#E0F2F1',
-
     avatarBackground: isDark ? '#294653' : '#DCEFEB',
     avatarText: isDark ? '#5EEAD4' : '#0F766E',
-
     // favoriteBackground: isDark ? '#3A2B35' : '#FCE7EF',
     favoriteText: isDark ? '#FDA4AF' : '#BE185D',
   };
@@ -104,7 +101,7 @@ const ContactDetailsScreen = ({ route, navigation }: Props) => {
     ...reduxUsers,
     ...jsonPlaceholderContacts,
   ];
-
+  console.log('All contacts', allContacts);
   // Find selected contact
   const contact = allContacts.find(item => item.id === String(contactId));
 
@@ -167,7 +164,6 @@ const ContactDetailsScreen = ({ route, navigation }: Props) => {
         <Text style={[styles.heading, { color: colors.text }]}>
           Contact not found!
         </Text>
-
         <Pressable
           style={[styles.backButton, { backgroundColor: colors.primary }]}
           onPress={() => navigation.goBack()}
@@ -209,13 +205,43 @@ const ContactDetailsScreen = ({ route, navigation }: Props) => {
         </Text>
       </View>
 
-      {/* Contact Avatar */}
-      <View
-        style={[styles.avatar, { backgroundColor: colors.avatarBackground }]}
-      >
-        <Text style={[styles.initials, { color: colors.avatarText }]}>
-          {getInitials(contact.name)}
-        </Text>
+      {/* Contact Avatar with Edit Icon */}
+      <View style={styles.avatarContainer}>
+        <View
+          style={[styles.avatar, { backgroundColor: colors.avatarBackground }]}
+        >
+          {contact.image ? (
+            <Image
+              source={{ uri: contact.image }}
+              style={styles.avatarImage}
+              resizeMode="cover"
+            />
+          ) : (
+            <Text style={[styles.initials, { color: colors.avatarText }]}>
+              {getInitials(contact.name)}
+            </Text>
+          )}
+        </View>
+
+        <Pressable
+          style={[styles.editButton, { backgroundColor: colors.primary }]}
+          onPress={() => setIsEditVisible(true)}
+        >
+          <ContactForm
+            visible={isEditVisible}
+            contacts={allContacts}
+            editingContact={contact}
+            onClose={() => setIsEditVisible(false)}
+            onSave={updatedContact => {
+              dispatch(updateContact(updatedContact));
+              setIsEditVisible(false);
+            }}
+          />
+          <Text style={styles.editIcon}>
+            {' '}
+            <EditIcon width={20} height={20} />
+          </Text>
+        </Pressable>
       </View>
 
       {/* Contact Name */}
@@ -456,7 +482,32 @@ const styles = StyleSheet.create({
     marginTop: 30,
     marginBottom: 18,
   },
+  avatarContainer: {
+    alignSelf: 'center',
+    marginTop: 30,
+    marginBottom: 18,
+    position: 'relative',
+  },
 
+  editButton: {
+    position: 'absolute',
+    right: 0,
+    // left:9,
+    bottom: 5,
+    // top: 12,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#877777',
+    elevation: 4,
+  },
+
+  editIcon: {
+    fontSize: 5,
+  },
   initials: {
     fontSize: 32,
     fontWeight: 'bold',
@@ -586,5 +637,10 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 50,
   },
 });
