@@ -1,4 +1,4 @@
-
+import { Contact } from './../types/contact';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { Alert, Linking, Share } from 'react-native';
 
@@ -39,7 +39,10 @@ export const openSms = async (phone: string, name: string) => {
 // Open Email app
 export const openEmail = async (email: string, name: string) => {
   if (!email) {
-    Alert.alert('Email unavailable', 'This contact does not have an email address.');
+    Alert.alert(
+      'Email unavailable',
+      'This contact does not have an email address.',
+    );
     return;
   }
 
@@ -94,4 +97,31 @@ export const copyContact = (phone: string) => {
     console.log('Copy error:', error);
     Alert.alert('Error', 'Unable to copy phone number.');
   }
+};
+
+//
+// share contact with link
+export const handleShareContactLink = async (Contact: Contact) => {
+  try {
+    if (!Contact) {
+      Alert.alert('Error', 'Contact Not Found');
+      return;
+    }
+    // Generate a unique link using contact ID
+    const contactLink = `contactdirectory://contact/${encodeURIComponent(
+      String(Contact.id),
+    )}`;
+
+    console.log('Generated Contact Link:', contactLink);
+
+    // Open native sharing interface
+    await Share.share({
+      message: `Check out this contact in ContactDirectory:\n${contactLink}`,
+      title: 'Share Contact',
+    });
+  } catch (error) {
+    console.log('Share Error:', error);
+    Alert.alert('Error', 'Unable to share contact link');
+  }
+
 };

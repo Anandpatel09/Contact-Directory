@@ -33,6 +33,7 @@ import EditIcon from '../assets/icons/edit.svg';
 
 import {
   copyContact,
+  handleShareContactLink,
   openDialer,
   openEmail,
   openSms,
@@ -44,7 +45,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ContactDetails'>;
 
 const ContactDetailsScreen = ({ route, navigation }: Props) => {
   const { contactId } = route.params;
-
+  console.log('Contact ID:', contactId);
   const [isEditVisible, setIsEditVisible] = useState(false);
   // Context API contacts
   const { contacts: contextContacts, isLoading: contextLoading } =
@@ -104,21 +105,18 @@ const ContactDetailsScreen = ({ route, navigation }: Props) => {
   console.log('All contacts', allContacts);
   // Find selected contact
   const contact = allContacts.find(item => item.id === String(contactId));
-
   // Favorite status
   const isFavorite = contact ? favorites.includes(contact.id) : false;
 
-  // Loading
+  // Wait until all contact sources have finished loading
   const isLoading = contextLoading || usersStatus === 'loading';
 
   // Get initials from contact name
   const getInitials = (name: string) => {
     const words = name.trim().split(/\s+/);
-
     if (words.length === 1) {
       return words[0].substring(0, 2).toUpperCase();
     }
-
     return (words[0][0] + words[words.length - 1][0]).toUpperCase();
   };
 
@@ -127,7 +125,6 @@ const ContactDetailsScreen = ({ route, navigation }: Props) => {
     if (!contact) {
       return;
     }
-
     dispatch(toggleFavorite(contact.id));
   };
 
@@ -165,8 +162,8 @@ const ContactDetailsScreen = ({ route, navigation }: Props) => {
           Contact not found!
         </Text>
         <Pressable
-          style={[styles.backButton, { backgroundColor: colors.primary }]}
-          onPress={() => navigation.goBack()}
+          style={[styles.backButton]}
+          onPress={() => navigation.navigate('ContactList')}
         >
           <Text style={styles.backButtonText}>Go Back</Text>
         </Pressable>
@@ -187,7 +184,11 @@ const ContactDetailsScreen = ({ route, navigation }: Props) => {
     >
       {/* Header */}
       <View style={styles.contactDetail}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={10}>
+        {/* <Pressable onPress={() => navigation.goBack()} hitSlop={10}> */}
+        <Pressable
+          onPress={() => navigation.navigate('ContactList')}
+          hitSlop={10}
+        >
           <View>
             <Image
               source={ArrowIconpng}
@@ -204,7 +205,9 @@ const ContactDetailsScreen = ({ route, navigation }: Props) => {
           Contact Details
         </Text>
       </View>
-
+      <Pressable onPress={() => handleShareContactLink(contact)}>
+        <Text style={{ color: colors.text }}>share with link</Text>
+      </Pressable>
       {/* Contact Avatar with Edit Icon */}
       <View style={styles.avatarContainer}>
         <View
@@ -243,12 +246,10 @@ const ContactDetailsScreen = ({ route, navigation }: Props) => {
           </Text>
         </Pressable>
       </View>
-
       {/* Contact Name */}
       <Text style={[styles.nameContent, { color: colors.text }]}>
         {contact.name}
       </Text>
-
       {/* Favorite Button */}
       <Pressable
         style={[
@@ -261,7 +262,6 @@ const ContactDetailsScreen = ({ route, navigation }: Props) => {
           {isFavorite ? '❤️ Remove from Favorites' : '♡ Add to Favorites'}
         </Text>
       </Pressable>
-
       {/* Call, SMS, Mail and Share Buttons */}
       <View style={styles.allButtons}>
         {/* Call Button */}
@@ -323,7 +323,6 @@ const ContactDetailsScreen = ({ route, navigation }: Props) => {
           <Text style={styles.actionButtonText}>Share</Text>
         </Pressable>
       </View>
-
       {/* Contact Information Card */}
       <View
         style={[
@@ -516,6 +515,7 @@ const styles = StyleSheet.create({
   heading: {
     fontSize: 24,
     fontWeight: 'bold',
+    textAlign: 'center',
   },
 
   nameContent: {

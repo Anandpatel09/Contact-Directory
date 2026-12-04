@@ -55,10 +55,10 @@ const OtpVerificationScreen = ({ navigation }: Props) => {
       console.log('Firebase User ID:', user.uid);
       console.log('Phone Number:', user.phoneNumber);
 
-      navigation.reset({
-        index: 0,
-        routes: [{ name: 'ContactList' }],
-      });
+      // navigation.reset({
+      //   index: 0,
+      //   routes: [{ name: 'ContactList' }],
+      // });
     } catch (error: any) {
       Alert.alert(
         'Verification Failed',

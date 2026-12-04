@@ -22,6 +22,7 @@ import PaymentSuccessScreen from '../screen/PaymentSuccessScreen';
 import PaymentHistory from '../screen/PaymentHistory';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+console.log('Stack......', Stack);
 
 const AppNavigator = () => {
   const { user, loading } = useAuth();
@@ -72,6 +73,7 @@ const AppNavigator = () => {
           <Stack.Screen
             name="ContactDetails"
             component={ContactDetailsScreen}
+            getId={({ params }) => String(params.contactId)}
           />
 
           {/* Favorites */}

@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Provider } from 'react-redux';
 
 // Navigation Container
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, LinkingOptions } from '@react-navigation/native';
 
 // Redux store
 import { store } from './redux/store';
@@ -48,6 +48,7 @@ import {
 
 // Notification navigation helper
 import { handleNotificationNavigation } from './services/notificationNavigation';
+import { RootStackParamList } from './navigation/types';
 import { PermissionsAndroid, Platform } from 'react-native';
 
 const App = () => {
@@ -112,7 +113,7 @@ const App = () => {
         console.log('Notification permission denied');
         return;
       }
-      console.log("message remotejndv dsd    vdf c  ",remoteMessage );
+      console.log('message remotejndv dsd    vdf c  ', remoteMessage);
       const contactId = remoteMessage.data?.contactId;
       // Show foreground notification banner
       setNotification({
@@ -161,7 +162,17 @@ const App = () => {
       });
   }, []);
 
-  // STEP 5: Render application
+  //tell React Navigation which screen should open when it receives a URL.
+  const linking: LinkingOptions<RootStackParamList> = {
+    prefixes: ['contactdirectory://'],
+
+    config: {
+      screens: {
+        ContactDetails: 'contact/:contactId',
+      },
+    },
+  };
+
   return (
     <Provider store={store}>
       {/* Restore saved Redux state */}
@@ -172,6 +183,7 @@ const App = () => {
           <NavigationContainer
             ref={navigationRef}
             onReady={handlePendingNotification}
+            linking={linking}
           >
             {/* Firebase authentication provider */}
             <AuthProvider>
