@@ -1,25 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
-
 import {
   ActivityIndicator,
   Alert,
   FlatList,
   Pressable,
   RefreshControl,
-  StatusBar,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
-
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type {
-  NativeStackNavigationProp,
-  NativeStackScreenProps,
-} from '@react-navigation/native-stack';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import type { RootStackParamList } from '../navigation/types';
 
@@ -42,12 +36,14 @@ import {
 } from '../redux/slice/contactSlice';
 
 import { useAppDispatch, useAppSelector } from '../redux/hooks/reduxHooks';
+
 import DarkModeIcon from '../assets/icons/darkmode.svg';
 import LightIcon from '../assets/icons/lightmode.svg';
 import GridIcon from '../assets/icons/grid.svg';
 import ListIcon from '../assets/icons/list.svg';
 import SearchIcon from '../assets/icons/search.svg';
 import HeartIcon from '../assets/icons/heart.svg';
+
 import LogoutButton from '../Components/LogoutButton';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ContactList'>;
@@ -63,9 +59,7 @@ const ContactListScreen = ({ navigation }: Props) => {
     deleteContact: deleteApiContact,
     refreshContacts,
   } = useContacts();
-
   // REDUX
-
   const dispatch = useAppDispatch();
 
   const localContacts = useAppSelector(state => state.contacts.localContacts);
@@ -76,7 +70,7 @@ const ContactListScreen = ({ navigation }: Props) => {
 
   const displayMode = useAppSelector(state => state.settings.displayMode);
 
-  // DummyJSON users from Redux
+  // DUMMYJSON USERS FROM REDUX
 
   const {
     users,
@@ -99,8 +93,6 @@ const ContactListScreen = ({ navigation }: Props) => {
 
   const [editingContact, setEditingContact] = useState<Contact | null>(null);
 
-  // Prevent duplicate pagination requests
-
   const loadingMoreRef = useRef(false);
 
   // THEME COLORS
@@ -108,12 +100,15 @@ const ContactListScreen = ({ navigation }: Props) => {
   const isDark = theme === 'dark';
 
   const backgroundColor = isDark ? '#071B2A' : '#F2F6F9';
+
   const textColor = isDark ? '#FFFFFF' : '#203746';
+
   const cardColor = isDark ? '#102B3B' : '#FFFFFF';
+
   const borderColor = isDark ? '#244354' : '#E0E8ED';
 
-  const headerColor = '#073D4C';
   const accentColor = '#12A6AD';
+
   const secondaryText = isDark ? '#A9BBC5' : '#71818D';
 
   // INITIAL API REQUEST
@@ -128,6 +123,17 @@ const ContactListScreen = ({ navigation }: Props) => {
       );
     }
   }, [dispatch, usersStatus]);
+
+  // CHECK LOCAL CONTACT
+
+  const isLocalContact = (contact: Contact): boolean => {
+    return localContacts.some(
+      localContact =>
+        String(localContact.id) === String(contact.id) ||
+        String(localContact.id).replace(/^local_/, '') ===
+          String(contact.id).replace(/^local_/, ''),
+    );
+  };
 
   // CONVERT DUMMYJSON USERS TO CONTACT
 
@@ -182,7 +188,7 @@ const ContactListScreen = ({ navigation }: Props) => {
 
     const phoneQuery = debouncedSearch.replace(/\D/g, '');
 
-    const contactPhone = contact.phone.replace(/\D/g, '');
+    const contactPhone = (contact.phone || '').replace(/\D/g, '');
 
     const phoneMatch =
       phoneQuery.length > 0 && contactPhone.includes(phoneQuery);
@@ -193,25 +199,17 @@ const ContactListScreen = ({ navigation }: Props) => {
   // PAGINATION
 
   const handleLoadMore = async () => {
-    // Do not load more while searching
-
     if (debouncedSearch !== '') {
       return;
     }
-
-    // Prevent duplicate requests
 
     if (loadingMoreRef.current || loadingMore) {
       return;
     }
 
-    // Do not load during initial request
-
     if (usersStatus === 'loading') {
       return;
     }
-
-    // Stop when all users are loaded
 
     if (users.length >= total || total === 0) {
       return;
@@ -243,7 +241,7 @@ const ContactListScreen = ({ navigation }: Props) => {
   // EDIT CONTACT
 
   const handleEditContact = (contact: Contact) => {
-    if (!contact.id.startsWith('local_')) {
+    if (!isLocalContact(contact)) {
       Alert.alert('Edit Contact', 'Only locally added contacts can be edited.');
 
       return;
@@ -270,25 +268,23 @@ const ContactListScreen = ({ navigation }: Props) => {
 
           onPress: async () => {
             try {
-              // Delete local contact
+              // DELETE LOCAL CONTACT
 
-              if (contact.id.startsWith('local_')) {
+              if (isLocalContact(contact)) {
                 dispatch(deleteContactAction(contact.id));
               }
 
-              // Delete JSONPlaceholder contact
+              // DELETE JSONPLACEHOLDER CONTACT
               else if (contact.id.startsWith('users_')) {
                 await deleteApiContact(contact);
               }
 
-              // Hide DummyJSON contact
+              // HIDE DUMMYJSON CONTACT
               else {
                 setDeletedReduxUserIds(previousIds => [
                   ...previousIds,
                   contact.id,
                 ]);
-
-                // Remove from favorites
 
                 if (favorites.includes(contact.id)) {
                   dispatch(toggleFavoriteAction(contact.id));
@@ -346,8 +342,6 @@ const ContactListScreen = ({ navigation }: Props) => {
   // REFRESH BOTH APIS
 
   const handleRefresh = async () => {
-    // Prevent refresh during pagination
-
     if (loadingMoreRef.current || loadingMore) {
       return;
     }
@@ -379,6 +373,29 @@ const ContactListScreen = ({ navigation }: Props) => {
     );
   };
 
+  // OPEN CONTACT DETAILS
+
+  const handleOpenContact = (contact: Contact) => {
+    const source = isLocalContact(contact) ? 'local' : 'api';
+
+    console.log('............................................');
+
+    console.log('Clicked Contact:', contact);
+
+    console.log('Contact ID:', contact.id);
+
+    console.log('Contact Source:', source);
+
+    console.log('Local Contacts:', localContacts);
+
+    console.log('.............................................');
+
+    navigation.navigate('ContactDetails', {
+      source,
+      contactId: String(contact.id),
+    });
+  };
+
   // HEADER COMPONENT
 
   const renderHeader = () => {
@@ -395,13 +412,12 @@ const ContactListScreen = ({ navigation }: Props) => {
                 All your contacts in one place
               </Text>
             </View>
+
             <View>
               <LogoutButton />
             </View>
 
             <View>
-              {/* Theme Toggle */}
-
               <Pressable style={styles.themeButton} onPress={handleThemeChange}>
                 {isDark ? (
                   <LightIcon width={23} height={23} />
@@ -411,8 +427,9 @@ const ContactListScreen = ({ navigation }: Props) => {
               </Pressable>
             </View>
           </View>
+
           {/* PAYMENT BUTTON */}
-          {/*  */}
+
           <Pressable
             style={styles.paymentButton}
             onPress={() => navigation.navigate('PaymentDemo')}
@@ -421,6 +438,7 @@ const ContactListScreen = ({ navigation }: Props) => {
               Buy Contact Booklet - ₹199
             </Text>
           </Pressable>
+
           <TouchableOpacity
             style={styles.historyButton}
             onPress={() => navigation.navigate('PaymentHistory')}
@@ -429,6 +447,7 @@ const ContactListScreen = ({ navigation }: Props) => {
           </TouchableOpacity>
 
           {/* FAVORITES BANNER */}
+
           <Pressable
             style={[styles.favoriteBanner, { backgroundColor: cardColor }]}
             onPress={() => navigation.navigate('Favorites')}
@@ -557,6 +576,7 @@ const ContactListScreen = ({ navigation }: Props) => {
       </View>
     );
   };
+
   // INITIAL LOADING
 
   if ((isLoading || usersStatus === 'loading') && allContacts.length === 0) {
@@ -575,13 +595,12 @@ const ContactListScreen = ({ navigation }: Props) => {
   }
 
   // MAIN UI
+
   return (
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor }]}
       edges={['top', 'bottom']}
     >
-      {/* <StatusBar backgroundColor={headerColor} barStyle="light-content" /> */}
-
       <View style={[styles.container, { backgroundColor }]}>
         {/* CONTACT LIST */}
 
@@ -594,37 +613,39 @@ const ContactListScreen = ({ navigation }: Props) => {
             displayMode === 'cards' ? styles.columnWrapper : undefined
           }
           ListHeaderComponent={renderHeader()}
-          renderItem={({ item }) => (
-            <View
-              style={
-                displayMode === 'cards'
-                  ? styles.cardWrapper
-                  : styles.listWrapper
-              }
-            >
-              <ContactCard
-                id={item.id}
-                name={item.name}
-                phone={item.phone}
-                image={item.image}
-                isFavorite={favorites.includes(item.id)}
-                displayMode={displayMode}
-                theme={theme}
-                onPress={() =>
-                  navigation.navigate('ContactDetails', {
-                    contactId: item.id,
-                  })
+          renderItem={({ item }) => {
+            const isLocal = isLocalContact(item);
+
+            return (
+              <View
+                style={
+                  displayMode === 'cards'
+                    ? styles.cardWrapper
+                    : styles.listWrapper
                 }
-                onFavoriteButton={() => handleToggleFavorite(item.id)}
-                onEditContact={
-                  item.id.startsWith('local_')
-                    ? () => handleEditContact(item)
-                    : undefined
-                }
-                onDeleteContact={() => handleDeleteContact(item)}
-              />
-            </View>
-          )}
+              >
+                <ContactCard
+                  id={item.id}
+                  name={item.name}
+                  phone={item.phone}
+                  image={item.image}
+                  isFavorite={favorites.includes(item.id)}
+                  displayMode={displayMode}
+                  theme={theme}
+                  // OPEN CONTACT DETAILS
+                  onPress={() => handleOpenContact(item)}
+                  // FAVORITE
+                  onFavoriteButton={() => handleToggleFavorite(item.id)}
+                  // EDIT ONLY LOCAL CONTACT
+                  onEditContact={
+                    isLocal ? () => handleEditContact(item) : undefined
+                  }
+                  // DELETE
+                  onDeleteContact={() => handleDeleteContact(item)}
+                />
+              </View>
+            );
+          }}
           onEndReached={handleLoadMore}
           onEndReachedThreshold={0.5}
           refreshControl={
@@ -722,6 +743,8 @@ const ContactListScreen = ({ navigation }: Props) => {
 
 export default ContactListScreen;
 
+// STYLES
+
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
@@ -730,8 +753,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-
-  // Header
 
   headerTop: {
     backgroundColor: '#0e6c85',
@@ -776,7 +797,6 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
   },
-  // Favorites Banner
 
   favoriteBanner: {
     marginHorizontal: 9,
@@ -787,7 +807,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     elevation: 2,
-    // backgroundColor: '#b7384d',
   },
 
   favoriteIconContainer: {
@@ -820,8 +839,6 @@ const styles = StyleSheet.create({
     marginRight: 5,
   },
 
-  // Search
-
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -839,8 +856,6 @@ const styles = StyleSheet.create({
     marginLeft: 10,
     paddingVertical: 0,
   },
-
-  // Layout Selector
 
   layoutContainer: {
     flexDirection: 'row',
@@ -874,8 +889,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
 
-  // Contacts Heading
-
   contactsHeading: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -892,8 +905,6 @@ const styles = StyleSheet.create({
   contactCount: {
     fontSize: 12,
   },
-
-  // Contact List
 
   columnWrapper: {
     justifyContent: 'space-between',
@@ -922,8 +933,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
 
-  // Floating Add Button
-
   floatingAddButton: {
     position: 'absolute',
     right: 20,
@@ -951,8 +960,6 @@ const styles = StyleSheet.create({
     lineHeight: 38,
   },
 
-  // Bottom Navigation
-
   bottomNavigation: {
     height: 58,
     borderTopWidth: 1,
@@ -972,8 +979,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '600',
   },
-
-  // Loading and Errors
 
   loadingContainer: {
     flex: 1,
@@ -1031,15 +1036,13 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: 'bold',
   },
+
   paymentButton: {
     backgroundColor: '#173043',
-    // marginHorizontal: 14,
-
     marginTop: 4,
     padding: 14,
     marginRight: 120,
     borderRadius: 10,
-
     alignItems: 'center',
   },
 
@@ -1048,6 +1051,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: 'bold',
   },
+
   historyButton: {
     backgroundColor: '#091a3e',
     padding: 12,

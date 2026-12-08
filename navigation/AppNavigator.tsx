@@ -22,21 +22,39 @@ import PaymentSuccessScreen from '../screen/PaymentSuccessScreen';
 import PaymentHistory from '../screen/PaymentHistory';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
-console.log('Stack......', Stack);
-
-const AppNavigator = () => {
+// Define AppNavigator props
+type AppNavigatorProps = {
+  onAuthenticatedReady: (ready: boolean) => void;
+};
+const AppNavigator = ({ onAuthenticatedReady }: AppNavigatorProps) => {
   const { user, loading } = useAuth();
 
   // Check authentication before opening pending notification
+  // useEffect(() => {
+  //   if (!loading && user) {
+  //     // User is authenticated
+  //     setNotificationAuthReady(true);
+  //   } else {
+  //     // User is logged out or authentication is loading
+  //     setNotificationAuthReady(false);
+  //   }
+  // }, [user, loading]);
+
   useEffect(() => {
     if (!loading && user) {
       // User is authenticated
       setNotificationAuthReady(true);
+
+      // Authenticated navigator is ready
+      onAuthenticatedReady(true);
     } else {
       // User is logged out or authentication is loading
       setNotificationAuthReady(false);
+
+      // Authenticated navigator is not ready
+      onAuthenticatedReady(false);
     }
-  }, [user, loading]);
+  }, [user, loading, onAuthenticatedReady]);
 
   // Show loader while Firebase checks login session
   if (loading) {
@@ -73,7 +91,8 @@ const AppNavigator = () => {
           <Stack.Screen
             name="ContactDetails"
             component={ContactDetailsScreen}
-            getId={({ params }) => String(params.contactId)}
+            // getId={({ params }) => String(params.contactId)}
+            getId={({ params }) => `${params.source}:${params.contactId}`}
           />
 
           {/* Favorites */}

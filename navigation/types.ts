@@ -2,6 +2,7 @@ export type RootStackParamList = {
   ContactList: undefined;
 
   ContactDetails: {
+    source: 'api' | 'local';
     contactId: string;
   };
 

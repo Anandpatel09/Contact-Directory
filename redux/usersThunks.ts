@@ -1,4 +1,3 @@
-
 import { createAsyncThunk } from '@reduxjs/toolkit';
 import axios from 'axios';
 
@@ -46,6 +45,29 @@ export const fetchUsers = createAsyncThunk<
         error.response?.data?.message ||
           error.message ||
           'Unable to fetch users',
+      );
+    }
+
+    return rejectWithValue('Something went wrong');
+  }
+});
+
+// Fetch a single user by ID
+export const fetchContactDetails = createAsyncThunk<
+  User,
+  string,
+  { rejectValue: string }
+>('users/fetchContactDetails', async (id, { rejectWithValue }) => {
+  try {
+    const response = await axios.get<User>(`https://dummyjson.com/users/${id}`);
+    // console.log('oijfefeoivdsodsivdvdsvdsvdsvdsv', response.data);
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      return rejectWithValue(
+        error.response?.data?.message ||
+          error.message ||
+          'Unable to fetch contact details',
       );
     }
 

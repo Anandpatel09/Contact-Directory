@@ -40,12 +40,15 @@ import {
   shareContact,
 } from '../utils/contactActions';
 import ContactForm from '../Components/ContactForm';
+import { fetchContactDetails } from '../redux/usersThunks';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ContactDetails'>;
 
 const ContactDetailsScreen = ({ route, navigation }: Props) => {
-  const { contactId } = route.params;
+  const { contactId, source } = route.params;
   console.log('Contact ID:', contactId);
+  console.log('Contact source:', source);
+
   const [isEditVisible, setIsEditVisible] = useState(false);
   // Context API contacts
   const { contacts: contextContacts, isLoading: contextLoading } =
@@ -63,6 +66,23 @@ const ContactDetailsScreen = ({ route, navigation }: Props) => {
   // DummyJSON users from Redux thunk
   const { users, status: usersStatus } = useAppSelector(state => state.users);
 
+  // // retry when no internet
+  // const [retrying, setRetrying] = useState(false);
+  // const [networkError, setNetworkError] = useState(false);
+
+  // const handleRetry = async () => {
+  //   try {
+  //     setRetrying(true);
+  //     setNetworkError(false);
+
+  //     await dispatch(fetchContactDetails(contactId)).unwrap();
+  //   } catch (error) {
+  //     setNetworkError(true);
+  //     console.log('Retry failed:', error);
+  //   } finally {
+  //     setRetrying(false);
+  //   }
+  // };
   // Theme configuration
   const isDark = theme === 'dark';
 
@@ -103,8 +123,43 @@ const ContactDetailsScreen = ({ route, navigation }: Props) => {
     ...jsonPlaceholderContacts,
   ];
   console.log('All contacts', allContacts);
+
+  // validate source and contact id
+  const isValidSource = source === 'api' || source === 'local';
+
+  const isValidId =
+    typeof contactId === 'string' && contactId.trim().length > 0;
+
+  if (!isValidSource || !isValidId) {
+    return (
+      <View>
+        <Text>Invalid contact link.</Text>
+      </View>
+    );
+  }
+
+  // Find contact according to its source
+  let contact: Contact | undefined;
+
+  if (source === 'api') {
+    // Search DummyJSON contact
+    contact = reduxUsers.find(item => String(item.id) === contactId);
+
+    // If not found, search JSONPlaceholder contact
+    if (!contact) {
+      contact = contextContacts.find(item => item.id === `users_${contactId}`);
+    }
+  }
+
+  if (source === 'local') {
+    // Search locally saved Redux contact
+    contact = localContacts.find(
+      item => item.id === contactId || item.id === `local_${contactId}`,
+    );
+  }
+
   // Find selected contact
-  const contact = allContacts.find(item => item.id === String(contactId));
+  // const contact = allContacts.find(item => item.id === String(contactId));
   // Favorite status
   const isFavorite = contact ? favorites.includes(contact.id) : false;
 
@@ -145,6 +200,26 @@ const ContactDetailsScreen = ({ route, navigation }: Props) => {
       </View>
     );
   }
+  // network error if no internet
+  // if (networkError) {
+  //   return (
+  //     <View style={styles.notFoundContainer}>
+  //       <Text style={styles.heading}>No Internet Connection</Text>
+
+  //       <Text>Please check your internet connection and try again.</Text>
+
+  //       <Pressable
+  //         style={styles.backButton}
+  //         onPress={handleRetry}
+  //         disabled={retrying}
+  //       >
+  //         <Text style={styles.backButtonText}>
+  //           {retrying ? 'Retrying...' : 'Retry'}
+  //         </Text>
+  //       </Pressable>
+  //     </View>
+  //   );
+  // }
 
   // Contact Not Found
   if (!contact) {

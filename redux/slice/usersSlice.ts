@@ -1,10 +1,6 @@
-
 import { createSlice } from '@reduxjs/toolkit';
 
-import {
-  fetchUsers,
-  User,
-} from '../usersThunks';
+import { fetchContactDetails, fetchUsers, User } from '../usersThunks';
 
 interface UsersState {
   users: User[];
@@ -32,7 +28,6 @@ const usersSlice = createSlice({
   initialState,
 
   reducers: {
-
     // Reset all users
 
     resetUsers: state => {
@@ -44,70 +39,44 @@ const usersSlice = createSlice({
       state.loadingMore = false;
       state.error = null;
     },
-
   },
 
   extraReducers: builder => {
-
     builder
 
       // PENDING
 
       .addCase(fetchUsers.pending, (state, action) => {
-
         if (action.meta.arg.skip === 0) {
-
           // Initial API request
 
           state.status = 'loading';
           state.error = null;
-
         } else {
-
           // Loading next page
 
           state.loadingMore = true;
           state.error = null;
-
         }
-
       })
-
 
       // FULFILLED
 
       .addCase(fetchUsers.fulfilled, (state, action) => {
-
-        const {
-          users,
-          total,
-          skip,
-          limit,
-        } = action.payload;
+        const { users, total, skip, limit } = action.payload;
 
         if (skip === 0) {
-
           // First page: replace users
 
           state.users = users;
-
         } else {
-
           // Next pages: append new users
 
-          const existingIds = new Set(
-            state.users.map(user => user.id),
-          );
+          const existingIds = new Set(state.users.map(user => user.id));
 
-          const newUsers = users.filter(
-            user => !existingIds.has(user.id),
-          );
+          const newUsers = users.filter(user => !existingIds.has(user.id));
 
-          state.users = [
-            ...state.users,
-            ...newUsers,
-          ];
-
+          state.users = [...state.users, ...newUsers];
         }
 
         // Update pagination information
@@ -125,37 +94,41 @@ const usersSlice = createSlice({
         state.loadingMore = false;
 
         state.error = null;
-
       })
-
 
       // REJECTED
 
       .addCase(fetchUsers.rejected, (state, action) => {
-
-        const errorMessage =
-          action.payload || 'Unable to fetch users';
+        const errorMessage = action.payload || 'Unable to fetch users';
 
         if (action.meta.arg.skip === 0) {
-
           // Initial API error
 
           state.status = 'failed';
-
         } else {
-
           // Pagination API error
 
           state.loadingMore = false;
-
         }
 
         state.error = errorMessage;
+      })
 
+      // Individual contact fetch successful
+      .addCase(fetchContactDetails.fulfilled, (state, action) => {
+        const existingUser = state.users.find(
+          user => String(user.id) === String(action.payload.id),
+        );
+
+        if (existingUser) {
+          // Update existing contact
+          Object.assign(existingUser, action.payload);
+        } else {
+          // Add new contact to Redux cache
+          state.users.push(action.payload);
+        }
       });
-
   },
-
 });
 
 export const { resetUsers } = usersSlice.actions;

@@ -6,62 +6,60 @@ import type {RootStackParamList} from './types';
 export const navigationRef =
   createNavigationContainerRef<RootStackParamList>();
 
-// Store notification contact ID until navigation is ready
-let pendingContactId: string | null = null;
+// Store notification contact details until navigation is ready
+let pendingContact: {
+  source: 'api' | 'local';
+  contactId: string;
+} | null = null;
 
-// Track whether authentication has completed successfully
+// Track authentication status
 let isAuthenticated = false;
 
 // Update authentication status
 export const setNotificationAuthReady = (authenticated: boolean) => {
   isAuthenticated = authenticated;
 
-  // Try pending notification navigation
   handlePendingNotification();
 };
-
 // Navigate to contact details
-export const openContactFromNotification = (contactId: string) => {
+export const openContactFromNotification = (
+  contactId: string,
+  source: 'api' | 'local' = 'api',
+) => {
   if (!contactId || contactId.trim() === '') {
     console.log('Invalid Contact ID');
     return;
   }
-
-  // Save contact ID
-  pendingContactId = contactId;
-
-  // Try navigation
+  // Save pending contact
+  pendingContact = {
+    source,
+    contactId,
+  };
   handlePendingNotification();
 };
 
 // Navigate when all conditions are ready
 export const handlePendingNotification = () => {
-  // Check if notification is pending
-  if (!pendingContactId) {
+  if (!pendingContact) {
     return;
   }
-
-  // Wait until authentication is complete
+  // Wait for authentication
   if (!isAuthenticated) {
     console.log('Waiting for authentication...');
     return;
   }
-
-  // Wait until NavigationContainer is ready
+  // Wait for navigation
   if (!navigationRef.isReady()) {
     console.log('Waiting for navigation...');
     return;
   }
-
-  const contactId = pendingContactId;
-
-  // Clear pending ID
-  pendingContactId = null;
-
+  const contact = pendingContact;
+  // Clear pending contact
+  pendingContact = null;
   // Navigate to ContactDetails
   navigationRef.navigate('ContactDetails', {
-    contactId: contactId,
+    source: contact.source,
+    contactId: contact.contactId,
   });
-
-  console.log('Navigating to ContactDetails:', contactId);
+  console.log('Navigating to ContactDetails:', contact);
 };

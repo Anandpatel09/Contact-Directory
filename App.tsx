@@ -1,5 +1,15 @@
-// Import React and hooks
 import React, { useEffect, useState } from 'react';
+
+// React Native components
+import {
+  Linking,
+  PermissionsAndroid,
+  Platform,
+  View,
+  Text,
+  ActivityIndicator,
+  StyleSheet,
+} from 'react-native';
 
 // Redux Provider
 import { Provider } from 'react-redux';
@@ -19,8 +29,8 @@ import { ContactProvider } from './context/ContactContext';
 // App navigation
 import AppNavigator from './navigation/AppNavigator';
 
-// Firebase Authentication Provider
-import { AuthProvider } from './context/AuthContext';
+// Firebase Authentication Provider and hook
+import { AuthProvider, useAuth } from './context/AuthContext';
 
 // Firebase notification permission and token functions
 import {
@@ -48,36 +58,154 @@ import {
 
 // Notification navigation helper
 import { handleNotificationNavigation } from './services/notificationNavigation';
+
+// Navigation types
 import { RootStackParamList } from './navigation/types';
-import { PermissionsAndroid, Platform } from 'react-native';
+
+// Redux deep link action
+import { setPendingDeepLink } from './redux/slice/navigationSlice';
+
+// Pending deep link processor
+import PendingDeepLinkProcessor from './navigation/PendingDeepLinkProcessor';
+
+// AUTH READINESS OBSERVER
+
+type AuthReadinessProps = {
+  onReady: (ready: boolean) => void;
+  onLoginChange: (loggedIn: boolean) => void;
+};
+
+const AuthReadinessObserver = ({
+  onReady,
+  onLoginChange,
+}: AuthReadinessProps) => {
+  const { loading, user } = useAuth();
+
+  useEffect(() => {
+    // Authentication initialization completed
+    onReady(!loading);
+
+    // Check whether user is logged in
+    onLoginChange(!!user);
+  }, [loading, user, onReady, onLoginChange]);
+
+  return null;
+};
+
+// MAIN APP COMPONENT
 
 const App = () => {
-  // Store foreground notification details
+  // Application readiness states
+  const [isStorageReady, setIsStorageReady] = useState(false);
+
+  const [isAuthReady, setIsAuthReady] = useState(false);
+
+  const [isNavigationReady, setIsNavigationReady] = useState(false);
+
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  const [isAuthenticatedNavigatorReady, setIsAuthenticatedNavigatorReady] =
+    useState(false);
+
+  // Foreground notification details
   const [notification, setNotification] = useState<{
     title: string;
     message: string;
     contactId?: string;
   } | null>(null);
 
-  // STEP 1: Request notification permission
+  // STEP 1: HANDLE INCOMING DEEP LINKS
+
+  useEffect(() => {
+    // Handle incoming URL
+    const handleIncomingURL = (url: string) => {
+      console.log('Incoming deep link:', url);
+
+      // Remove query parameters and hash
+      const cleanUrl = url.trim().split(/[?#]/)[0];
+
+      // Remove custom URL scheme
+      const withoutScheme = cleanUrl.replace(/^contactdirectory:\/*/i, '');
+
+      // Split URL into parts
+      const parts = withoutScheme.split('/').filter(Boolean);
+
+      const [screen, source, contactId] = parts;
+
+      // Validate URL
+      if (
+        screen !== 'contact' ||
+        (source !== 'local' && source !== 'api') ||
+        !contactId ||
+        parts.length !== 3
+      ) {
+        console.log('Invalid deep link:', url);
+        return;
+      }
+
+      // Save valid destination in Redux
+      store.dispatch(
+        setPendingDeepLink({
+          screen: 'ContactDetails',
+          params: {
+            source,
+            id: String(contactId),
+          },
+        }),
+      );
+
+      console.log('Pending deep link saved:', {
+        screen: 'ContactDetails',
+        source,
+        id: contactId,
+      });
+    };
+
+    // Check URL when app is completely closed
+    const checkInitialURL = async () => {
+      try {
+        const url = await Linking.getInitialURL();
+
+        console.log('Initial URL:', url);
+
+        if (url) {
+          handleIncomingURL(url);
+        }
+      } catch (error) {
+        console.log('Initial URL error:', error);
+      }
+    };
+
+    checkInitialURL();
+
+    // Handle URL when app is already running
+    const subscription = Linking.addEventListener('url', ({ url }) => {
+      handleIncomingURL(url);
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, []);
+
+  // STEP 2: REQUEST NOTIFICATION PERMISSION
 
   useEffect(() => {
     const setupMessaging = async () => {
       try {
-        // Ask the user for notification permission
+        // Request notification permission
         const permissionGranted = await requestNotificationPermission();
 
-        // Stop if permission is denied
         if (!permissionGranted) {
           console.log(
-            'Notification permission denied. System notifications are disabled.',
+            'Notification permission denied. Notifications are disabled.',
           );
           return;
         }
-        // Retrieve Firebase Cloud Messaging token
+
+        // Get FCM token
         const token = await getFCMToken();
 
-        // Display token in Metro console
         if (token) {
           console.log('Device FCM Token:', token);
         }
@@ -89,8 +217,7 @@ const App = () => {
     setupMessaging();
   }, []);
 
-  // STEP 2: Handle foreground notifications
-  // check for the permission
+  // STEP 3: CHECK NOTIFICATION PERMISSION
 
   const checkNotificationPermission = async () => {
     if (Platform.OS === 'android' && Platform.Version >= 33) {
@@ -104,18 +231,18 @@ const App = () => {
     return true;
   };
 
+  // STEP 4: HANDLE FOREGROUND NOTIFICATIONS
+
   useEffect(() => {
     const unsubscribe = onMessage(getMessaging(), async remoteMessage => {
-      // Check notification permission
       const hasPermission = await checkNotificationPermission();
-
       if (!hasPermission) {
         console.log('Notification permission denied');
         return;
       }
-      console.log('message remotejndv dsd    vdf c  ', remoteMessage);
+      console.log('Foreground notification:', remoteMessage);
       const contactId = remoteMessage.data?.contactId;
-      // Show foreground notification banner
+      // Show notification banner
       setNotification({
         title: remoteMessage.notification?.title || 'New Notification',
         message:
@@ -124,36 +251,33 @@ const App = () => {
         contactId: typeof contactId === 'string' ? contactId : undefined,
       });
     });
-
     return unsubscribe;
   }, []);
 
-  // STEP 3: Handle background notification taps
+  // STEP 5: HANDLE BACKGROUND NOTIFICATION TAPS
 
   useEffect(() => {
-    // Listen when user taps notification in background
     const unsubscribe = onNotificationOpenedApp(
       getMessaging(),
       remoteMessage => {
         console.log('Notification opened from background:', remoteMessage);
-
-        // Navigate to the contact details screen
         handleNotificationNavigation(remoteMessage);
       },
     );
-
     return unsubscribe;
   }, []);
 
-  // STEP 4: Handle terminated app notification taps
+  // STEP 6: HANDLE TERMINATED APP NOTIFICATION TAPS
+
   useEffect(() => {
-    // Check whether the app was launched by tapping a notification
     getInitialNotification(getMessaging())
       .then(remoteMessage => {
         if (remoteMessage) {
-          console.log('App opened from terminated state:', remoteMessage);
+          console.log(
+            'App opened from terminated notification:',
+            remoteMessage,
+          );
 
-          // Navigate using the notification contact ID
           handleNotificationNavigation(remoteMessage);
         }
       })
@@ -162,44 +286,81 @@ const App = () => {
       });
   }, []);
 
-  //tell React Navigation which screen should open when it receives a URL.
+  // STEP 7: REACT NAVIGATION LINKING CONFIGURATION
+
   const linking: LinkingOptions<RootStackParamList> = {
     prefixes: ['contactdirectory://'],
-
     config: {
       screens: {
-        ContactDetails: 'contact/:contactId',
+        ContactDetails: 'contact/:source/:contactId',
       },
     },
+    // Deep links are handled manually
+    getInitialURL: async () => {
+      return null;
+    },
+    // Disable automatic URL subscription
+    subscribe: () => {
+      return () => {};
+    },
   };
-
+  // STEP 8: RENDER APPLICATION
   return (
     <Provider store={store}>
-      {/* Restore saved Redux state */}
-      <ReduxPersistence>
-        {/* Provide contact data */}
+      {/* Restore Redux saved data */}
+      <ReduxPersistence
+        onReady={() => {
+          console.log('Redux storage is ready');
+
+          setIsStorageReady(true);
+        }}
+      >
+        {/* Contact API Context */}
         <ContactProvider>
-          {/* Navigation container */}
+          {/* Navigation Container */}
           <NavigationContainer
             ref={navigationRef}
-            onReady={handlePendingNotification}
             linking={linking}
-          >
-            {/* Firebase authentication provider */}
-            <AuthProvider>
-              {/* Main application navigation */}
-              <AppNavigator />
+            onReady={() => {
+              console.log('Navigation is ready');
 
-              {/* Show notification banner for foreground messages */}
+              // Process pending FCM notification
+              handlePendingNotification();
+
+              // Mark navigation as ready
+              setIsNavigationReady(true);
+            }}
+          >
+            {/* Firebase Authentication Provider */}
+            <AuthProvider>
+              {/* Observe authentication readiness */}
+              <AuthReadinessObserver
+                onReady={setIsAuthReady}
+                onLoginChange={setIsLoggedIn}
+              />
+
+              {/* Main Navigation */}
+              <AppNavigator
+                onAuthenticatedReady={setIsAuthenticatedNavigatorReady}
+              />
+
+              {/* Process pending deep link */}
+              <PendingDeepLinkProcessor
+                isLoggedIn={isLoggedIn}
+                isAuthReady={isAuthReady}
+                isStorageReady={isStorageReady}
+                isNavigationReady={isNavigationReady}
+                isAuthenticatedNavigatorReady={isAuthenticatedNavigatorReady}
+              />
+
+              {/* Foreground Notification Banner */}
               {notification && (
                 <NotificationBanner
                   title={notification.title}
                   message={notification.message}
-                  // Close the notification banner
                   onClose={() => {
                     setNotification(null);
                   }}
-                  // Navigate to ContactDetailsScreen on banner tap
                   onPress={() => {
                     if (notification.contactId) {
                       openContactFromNotification(notification.contactId);
@@ -207,10 +368,20 @@ const App = () => {
                       console.log('Contact ID not found in notification');
                     }
 
-                    // Hide banner after tapping
                     setNotification(null);
                   }}
                 />
+              )}
+
+              {/* Application Initialization Loader */}
+              {(!isAuthReady || !isStorageReady) && (
+                <View style={styles.loadingOverlay}>
+                  <ActivityIndicator size="large" color="#007AFF" />
+
+                  <Text style={styles.loadingText}>
+                    Initializing application...
+                  </Text>
+                </View>
               )}
             </AuthProvider>
           </NavigationContainer>
@@ -219,5 +390,27 @@ const App = () => {
     </Provider>
   );
 };
+
+// STYLES
+
+const styles = StyleSheet.create({
+  loadingOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 999,
+  },
+
+  loadingText: {
+    marginTop: 12,
+    fontSize: 16,
+    color: '#333333',
+  },
+});
 
 export default App;

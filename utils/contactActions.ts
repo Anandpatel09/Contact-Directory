@@ -101,27 +101,62 @@ export const copyContact = (phone: string) => {
 
 //
 // share contact with link
-export const handleShareContactLink = async (Contact: Contact) => {
+// export const handleShareContactLink = async (Contact: Contact) => {
+//   try {
+//     if (!Contact) {
+//       Alert.alert('Error', 'Contact Not Found');
+//       return;
+//     }
+//     // Generate a unique link using contact ID
+//     const contactLink = `contactdirectory://contact/${encodeURIComponent(
+//       String(Contact.id),
+//     )}`;
+
+//     console.log('Generated Contact Link:', contactLink);
+
+//     // Open native sharing interface
+//     await Share.share({
+//       message: `Check out this contact in ContactDirectory:\n${contactLink}`,
+//       title: 'Share Contact',
+//     });
+//   } catch (error) {
+//     console.log('Share Error:', error);
+//     Alert.alert('Error', 'Unable to share contact link');
+//   }
+
+// };
+
+export const handleShareContactLink = async (contact: Contact) => {
   try {
-    if (!Contact) {
+    if (!contact) {
       Alert.alert('Error', 'Contact Not Found');
       return;
     }
-    // Generate a unique link using contact ID
-    const contactLink = `contactdirectory://contact/${encodeURIComponent(
-      String(Contact.id),
+
+    // Identify contact source
+    const source = contact.id.startsWith('local_')
+      ? 'local'
+      : 'api';
+
+    // Remove local_ prefix from local contact ID
+    const contactId = contact.id.startsWith('local_')
+      ? contact.id.replace('local_', '')
+      : contact.id;
+
+    // Generate deep link with source and contact ID
+    const contactLink = `contactdirectory://contact/${source}/${encodeURIComponent(
+      String(contactId),
     )}`;
 
     console.log('Generated Contact Link:', contactLink);
 
     // Open native sharing interface
     await Share.share({
-      message: `Check out this contact in ContactDirectory:\n${contactLink}`,
+      message: `Check out this contact in ContactDirectory: \n${contactLink}`,
       title: 'Share Contact',
     });
   } catch (error) {
     console.log('Share Error:', error);
     Alert.alert('Error', 'Unable to share contact link');
   }
-
 };

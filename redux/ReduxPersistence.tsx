@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from 'react';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -9,13 +10,19 @@ import { hydrateContacts } from './slice/contactSlice';
 import { hydrateSettings } from './slice/settingsSlice';
 
 import type { Contact } from '../Components/ContactForm';
+
 import { hydratePayment, PaymentHistory } from './slice/paymentSlice';
 
 type ThemePreference = 'light' | 'dark';
 
 type DisplayPreference = 'list' | 'cards';
 
-const ReduxPersistence = ({ children }: { children: React.ReactNode }) => {
+type Props = {
+  children: React.ReactNode;
+  onReady: () => void;
+};
+
+const ReduxPersistence = ({ children, onReady }: Props) => {
   const dispatch = useAppDispatch();
 
   // Redux state
@@ -29,11 +36,9 @@ const ReduxPersistence = ({ children }: { children: React.ReactNode }) => {
 
   const paymentHistory = useAppSelector(state => state.payment.paymentHistory);
 
-  // Tracks whether saved data has been loaded
   const [isHydrated, setIsHydrated] = useState(false);
 
   // LOAD DATA FROM ASYNC STORAGE
-
   useEffect(() => {
     const loadSavedData = async () => {
       try {
@@ -51,16 +56,14 @@ const ReduxPersistence = ({ children }: { children: React.ReactNode }) => {
           AsyncStorage.getItem('paymentHistory'),
         ]);
 
-        // Restore local contacts
         const parsedContacts: Contact[] = savedContacts
           ? JSON.parse(savedContacts)
           : [];
 
-        // Restore favorite IDs
         const parsedFavorites: string[] = savedFavorites
           ? JSON.parse(savedFavorites)
           : [];
-        // Restore payment history
+
         const parsedHistoryData: PaymentHistory[] = savedHistoryData
           ? JSON.parse(savedHistoryData)
           : [];
@@ -72,11 +75,9 @@ const ReduxPersistence = ({ children }: { children: React.ReactNode }) => {
           }),
         );
 
-        // Restore theme
         const validTheme: ThemePreference =
           savedTheme === 'dark' ? 'dark' : 'light';
 
-        // Restore display mode
         const validDisplayMode: DisplayPreference =
           savedDisplayMode === 'cards' ? 'cards' : 'list';
 
@@ -86,23 +87,28 @@ const ReduxPersistence = ({ children }: { children: React.ReactNode }) => {
             displayMode: validDisplayMode,
           }),
         );
+
         dispatch(
           hydratePayment(
             Array.isArray(parsedHistoryData) ? parsedHistoryData : [],
           ),
         );
+
+        console.log('Redux persistence hydration completed');
       } catch (error) {
         console.log('Error loading saved Redux data:', error);
       } finally {
         setIsHydrated(true);
+
+        // Inform App.tsx that storage is ready
+        onReady();
       }
     };
 
     loadSavedData();
-  }, [dispatch]);
+  }, [dispatch, onReady]);
 
   // SAVE REDUX DATA TO ASYNC STORAGE
-
   useEffect(() => {
     if (!isHydrated) {
       return;
@@ -134,9 +140,16 @@ const ReduxPersistence = ({ children }: { children: React.ReactNode }) => {
     };
 
     saveData();
-  }, [isHydrated, localContacts, favorites, theme, displayMode, paymentHistory]);
+  }, [
+    isHydrated,
+    localContacts,
+    favorites,
+    theme,
+    displayMode,
+    paymentHistory,
+  ]);
 
-  // Don't render the app before restoring saved data
+  // Wait until saved data is restored
   if (!isHydrated) {
     return null;
   }
