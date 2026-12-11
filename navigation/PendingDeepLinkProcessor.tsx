@@ -1,12 +1,13 @@
-import React, { useEffect, useRef } from 'react';
-// import { useDispatch, useSelector } from 'react-redux';
+import { useEffect, useRef } from 'react';
 
-import type { RootState, AppDispatch } from '../redux/store';
+import type { RootState } from '../redux/store';
 import { clearPendingDeepLink } from '../redux/slice/navigationSlice';
 
 import { navigationRef } from './NavigationRef';
 import { fetchContactDetails } from '../redux/usersThunks';
 import { useAppDispatch, useAppSelector } from '../redux/hooks/reduxHooks';
+import { Alert } from 'react-native';
+
 type Props = {
   isLoggedIn: boolean;
   isAuthReady: boolean;
@@ -22,26 +23,23 @@ const PendingDeepLinkProcessor = ({
   isNavigationReady,
   isAuthenticatedNavigatorReady,
 }: Props) => {
-  // const dispatch = useDispatch<AppDispatch>();
   const dispatch = useAppDispatch();
 
   const pendingDeepLink = useAppSelector(
     (state: RootState) => state.navigation.pendingDeepLink,
   );
 
-  // Prevent the same pending destination from being processed concurrently
-  const isProcessing = useRef(false);
-
-  // Read initialized contact caches from Redux
   const localContacts = useAppSelector(
     (state: RootState) => state.contacts.localContacts,
   );
 
   const users = useAppSelector((state: RootState) => state.users.users);
 
+  const isProcessing = useRef(false);
+
   useEffect(() => {
     const processPendingDestination = async () => {
-      // Check all required readiness conditions
+      // Check application readiness
       if (
         !isLoggedIn ||
         !isAuthReady ||
@@ -68,8 +66,19 @@ const PendingDeepLinkProcessor = ({
       const { source, id } = pendingDeepLink.params;
 
       try {
+        // Validate incoming destination
+        if (
+          !['api', 'local'].includes(source) ||
+          !id ||
+          !/^[1-9]\d*$/.test(String(id))
+        ) {
+          console.log('Invalid pending deep link:', pendingDeepLink);
+          dispatch(clearPendingDeepLink());
+          return;
+        }
+
+        // Handle local contacts
         if (source === 'local') {
-          // Find the contact in initialized local Redux data
           const localContact = localContacts.find(
             contact => String(contact.id) === String(id),
           );
@@ -77,46 +86,42 @@ const PendingDeepLinkProcessor = ({
           if (!localContact) {
             console.log('Local contact not found:', id);
             dispatch(clearPendingDeepLink());
-            // return;
-            navigationRef.navigate('ContactDetails', {
-              source,
-              contactId: String(id),
-            });
+            return;
           }
         }
 
+        // Handle API contacts
         if (source === 'api') {
-          // Check whether the API contact is already cached
           const cachedContact = users.find(
             user => String(user.id) === String(id),
           );
 
-          // Fetch only when the contact is not available in Redux
           if (!cachedContact) {
             try {
-              await dispatch(fetchContactDetails(id)).unwrap();
-              
+              await dispatch(fetchContactDetails(String(id))).unwrap();
             } catch (error) {
-                  console.log('Failed to fetch contact:', error);
-
+              console.log('Failed to fetch contact:', error);
+              Alert.alert(
+                'Contact Not Available',
+                'Unable to Redirect to Contact Detail Page ',
+              );
+              dispatch(clearPendingDeepLink());
+              return;
             }
           }
         }
-        console.log('Pending Deep Link:', pendingDeepLink);
+
+        // Navigate only after contact is available
         console.log('Opening Contact:', { source, id });
-        // Navigate after the required contact data is available
+
         navigationRef.navigate('ContactDetails', {
           source,
           contactId: String(id),
         });
-        // Clear destination after successful navigation
+
         dispatch(clearPendingDeepLink());
       } catch (error) {
         console.log('Pending deep link processing failed:', error);
-        navigationRef.navigate('ContactDetails', {
-          source,
-          contactId: String(id),
-        });
       } finally {
         isProcessing.current = false;
       }

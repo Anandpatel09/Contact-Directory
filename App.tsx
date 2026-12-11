@@ -67,6 +67,7 @@ import { setPendingDeepLink } from './redux/slice/navigationSlice';
 
 // Pending deep link processor
 import PendingDeepLinkProcessor from './navigation/PendingDeepLinkProcessor';
+import { initializeAppsFlyer } from './services/appsflyerService'; //
 
 // AUTH READINESS OBSERVER
 
@@ -106,6 +107,12 @@ const App = () => {
 
   const [isAuthenticatedNavigatorReady, setIsAuthenticatedNavigatorReady] =
     useState(false);
+
+  //initialize appflyer
+
+  useEffect(() => {
+    initializeAppsFlyer();
+  }, []);
 
   // Foreground notification details
   const [notification, setNotification] = useState<{

@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Contact Directory</string>
+    <!-- facebook id -->
+    <!-- <string name="facebook_application_id" translatable="false"><YOUR_FACEBOOK_APP_ID></string> -->
 </resources>

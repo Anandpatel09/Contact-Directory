@@ -11,6 +11,8 @@ buildscript {
     repositories {
         google()
         mavenCentral()
+        // In the Project build.gradle file, declare the mavenCentral repository:
+        mavenCentral()
     }
     dependencies {
         classpath("com.android.tools.build:gradle")

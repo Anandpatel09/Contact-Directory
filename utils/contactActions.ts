@@ -100,31 +100,8 @@ export const copyContact = (phone: string) => {
 };
 
 //
-// share contact with link
-// export const handleShareContactLink = async (Contact: Contact) => {
-//   try {
-//     if (!Contact) {
-//       Alert.alert('Error', 'Contact Not Found');
-//       return;
-//     }
-//     // Generate a unique link using contact ID
-//     const contactLink = `contactdirectory://contact/${encodeURIComponent(
-//       String(Contact.id),
-//     )}`;
+// share contact with Deep link
 
-//     console.log('Generated Contact Link:', contactLink);
-
-//     // Open native sharing interface
-//     await Share.share({
-//       message: `Check out this contact in ContactDirectory:\n${contactLink}`,
-//       title: 'Share Contact',
-//     });
-//   } catch (error) {
-//     console.log('Share Error:', error);
-//     Alert.alert('Error', 'Unable to share contact link');
-//   }
-
-// };
 
 export const handleShareContactLink = async (contact: Contact) => {
   try {

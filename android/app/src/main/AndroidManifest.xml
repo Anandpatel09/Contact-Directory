@@ -1,9 +1,12 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+ xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- used for contact directory notification permission  -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.CAMERA" />
+<!-- used for appsflyer permission -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
       android:name=".MainApplication"
@@ -13,6 +16,7 @@
       android:allowBackup="false"
       android:theme="@style/AppTheme"
       android:usesCleartextTraffic="${usesCleartextTraffic}"
+      tools:replace="android:allowBackup"
       android:supportsRtl="true">
       <activity
         android:name=".MainActivity"
@@ -38,8 +42,19 @@
             android:scheme="contactdirectory"
             android:host="contact" />
     </intent-filter>
-
+ <!-- New AppsFlyer Android App Links -->
+<intent-filter  android:autoVerify="true">
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="https"
+              android:host="contactdirectory.onelink.me" />
+      </intent-filter>
 
       </activity>
+
+<!-- for facebook  -->
+      <!-- <meta-data android:name="com.appsflyer.FacebookApplicationId" android:value="@string/facebook_application_id" /> -->
+
     </application>
 </manifest>

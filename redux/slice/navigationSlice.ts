@@ -1,4 +1,3 @@
-
 import {createSlice, PayloadAction} from '@reduxjs/toolkit';
 
 export type ContactSource = 'local' | 'api';

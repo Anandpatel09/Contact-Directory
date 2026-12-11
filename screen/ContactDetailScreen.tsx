@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   ActivityIndicator,
+  Alert,
   Image,
   Platform,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   View,
@@ -30,6 +32,7 @@ import ShareIcon from '../assets/icons/share.svg';
 import CopyIcon from '../assets/icons/copy.svg';
 import ArrowIconpng from '../assets/icons/arrow.png';
 import EditIcon from '../assets/icons/edit.svg';
+import NetInfo from '@react-native-community/netinfo';
 
 import {
   copyContact,
@@ -41,6 +44,7 @@ import {
 } from '../utils/contactActions';
 import ContactForm from '../Components/ContactForm';
 import { fetchContactDetails } from '../redux/usersThunks';
+import { generateContactInviteLink } from '../services/appsflyerService';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ContactDetails'>;
 
@@ -50,6 +54,14 @@ const ContactDetailsScreen = ({ route, navigation }: Props) => {
   console.log('Contact source:', source);
 
   const [isEditVisible, setIsEditVisible] = useState(false);
+  // Separate API loading/error state; do not redeclare the existing isLoading variable.
+  const [isContactLoading, setIsContactLoading] = useState(false);
+  const [contactError, setContactError] = useState<string | null>(null);
+  const requestInProgress = useRef(false);
+  // to show loading indictor
+  const [isGeneratingLink, setIsGeneratingLink] = useState(false);
+  // prevent multiple request
+  const isGeneratingRef = useRef(false);
   // Context API contacts
   const { contacts: contextContacts, isLoading: contextLoading } =
     useContacts();
@@ -66,23 +78,6 @@ const ContactDetailsScreen = ({ route, navigation }: Props) => {
   // DummyJSON users from Redux thunk
   const { users, status: usersStatus } = useAppSelector(state => state.users);
 
-  // // retry when no internet
-  // const [retrying, setRetrying] = useState(false);
-  // const [networkError, setNetworkError] = useState(false);
-
-  // const handleRetry = async () => {
-  //   try {
-  //     setRetrying(true);
-  //     setNetworkError(false);
-
-  //     await dispatch(fetchContactDetails(contactId)).unwrap();
-  //   } catch (error) {
-  //     setNetworkError(true);
-  //     console.log('Retry failed:', error);
-  //   } finally {
-  //     setRetrying(false);
-  //   }
-  // };
   // Theme configuration
   const isDark = theme === 'dark';
 
@@ -130,14 +125,6 @@ const ContactDetailsScreen = ({ route, navigation }: Props) => {
   const isValidId =
     typeof contactId === 'string' && contactId.trim().length > 0;
 
-  if (!isValidSource || !isValidId) {
-    return (
-      <View>
-        <Text>Invalid contact link.</Text>
-      </View>
-    );
-  }
-
   // Find contact according to its source
   let contact: Contact | undefined;
 
@@ -163,8 +150,81 @@ const ContactDetailsScreen = ({ route, navigation }: Props) => {
   // Favorite status
   const isFavorite = contact ? favorites.includes(contact.id) : false;
 
-  // Wait until all contact sources have finished loading
-  const isLoading = contextLoading || usersStatus === 'loading';
+  // Load a DummyJSON contact when it is not already present in Redux/context.
+  // JSONPlaceholder contacts are checked first so we do not request them from DummyJSON.
+  const loadContact = useCallback(async () => {
+    if (source !== 'api') {
+      return;
+    }
+
+    const cachedReduxContact = users.some(
+      user => String(user.id) === String(contactId),
+    );
+
+    const cachedContextContact = contextContacts.some(
+      item => item.id === `users_${contactId}`,
+    );
+
+    if (cachedReduxContact || cachedContextContact || contextLoading) {
+      return;
+    }
+
+    // Prevent two requests for the same screen while one request is running.
+    if (requestInProgress.current) {
+      return;
+    }
+
+    requestInProgress.current = true;
+    setIsContactLoading(true);
+    setContactError(null);
+
+    try {
+      const networkState = await NetInfo.fetch();
+
+      if (
+        networkState.isConnected === false ||
+        networkState.isInternetReachable === false
+      ) {
+        setContactError(
+          'No internet connection. Please check your connection and retry.',
+        );
+        return;
+      }
+
+      await dispatch(fetchContactDetails(String(contactId))).unwrap();
+    } catch (error) {
+      console.log('Contact details request failed:', error);
+      setContactError(
+        'Unable to load contact. Please check your connection and try again.',
+      );
+    } finally {
+      requestInProgress.current = false;
+      setIsContactLoading(false);
+    }
+  }, [source, contactId, users, contextContacts, contextLoading, dispatch]);
+
+  // Automatically fetch the API contact when it is missing from the caches.
+  useEffect(() => {
+    if (source === 'api' && !contact && !contextLoading) {
+      void loadContact();
+    }
+  }, [source, contact, contextLoading, loadContact]);
+
+  // Validate after hooks have been declared, so hook order stays consistent.
+  if (!isValidSource || !isValidId) {
+    return (
+      <View>
+        <Text>Invalid contact link.</Text>
+      </View>
+    );
+  }
+
+  // Combined loading state for existing context/API loading and this screen's request.
+  const isLoading =
+    contextLoading ||
+    usersStatus === 'loading' ||
+    isContactLoading ||
+    (source === 'api' && !contact && !contactError);
 
   // Get initials from contact name
   const getInitials = (name: string) => {
@@ -200,26 +260,84 @@ const ContactDetailsScreen = ({ route, navigation }: Props) => {
       </View>
     );
   }
-  // network error if no internet
-  // if (networkError) {
-  //   return (
-  //     <View style={styles.notFoundContainer}>
-  //       <Text style={styles.heading}>No Internet Connection</Text>
 
-  //       <Text>Please check your internet connection and try again.</Text>
+  //  deeplink or one linkshare button function
 
-  //       <Pressable
-  //         style={styles.backButton}
-  //         onPress={handleRetry}
-  //         disabled={retrying}
-  //       >
-  //         <Text style={styles.backButtonText}>
-  //           {retrying ? 'Retrying...' : 'Retry'}
-  //         </Text>
-  //       </Pressable>
-  //     </View>
-  //   );
-  // }
+  const handleShareContact = async () => {
+    // Prevent multiple simultaneous requests
+    if (isGeneratingRef.current) {
+      return;
+    }
+
+    if (!contact?.id) {
+      Alert.alert('Error', 'Contact ID not found');
+      return;
+    }
+
+    isGeneratingRef.current = true;
+    setIsGeneratingLink(true);
+
+    try {
+      // Generate dynamic AppsFlyer OneLink
+      const inviteLink = await generateContactInviteLink(
+        String(contactId),
+        source,
+      );
+
+      // Open native share sheet
+      await Share.share({
+        message: `Check out this contact:\n${inviteLink}`,
+      });
+    } catch (error) {
+      console.error('Share contact error:', error);
+
+      Alert.alert(
+        'Sharing Failed',
+        'Unable to generate contact invite link. Please try again.',
+      );
+    } finally {
+      isGeneratingRef.current = false;
+      setIsGeneratingLink(false);
+    }
+  };
+
+  // Network/API error with Retry option.
+  if (contactError) {
+    return (
+      <View
+        style={[
+          styles.notFoundContainer,
+          {
+            backgroundColor: colors.background,
+            paddingHorizontal: Platform.OS === 'ios' ? 24 : 16,
+          },
+        ]}
+      >
+        <Text style={[styles.heading, { color: colors.text }]}>
+          {contactError}
+        </Text>
+
+        <Pressable
+          style={[styles.backButton, { backgroundColor: colors.primary }]}
+          onPress={() => void loadContact()}
+          disabled={isContactLoading}
+        >
+          <Text style={styles.backButtonText}>
+            {isContactLoading ? 'Retrying...' : 'Retry'}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          style={styles.backButton}
+          onPress={() => navigation.navigate('ContactList')}
+        >
+          <Text style={[styles.backButtonText, { color: colors.primary }]}>
+            Go Back
+          </Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   // Contact Not Found
   if (!contact) {
@@ -280,9 +398,56 @@ const ContactDetailsScreen = ({ route, navigation }: Props) => {
           Contact Details
         </Text>
       </View>
-      <Pressable onPress={() => handleShareContactLink(contact)}>
-        <Text style={{ color: colors.text }}>share with link</Text>
-      </Pressable>
+
+      {/* share deep link button */}
+
+      {/* <Pressable onPress={handleShareContact} disabled={isGeneratingLink}>
+          {isGeneratingLink ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Text
+              style={[
+                styles.share,
+                { color: colors.text, backgroundColor: colors.primary },
+              ]}
+            >
+              Share Contact deep link
+            </Text>
+          )}
+        </Pressable> */}
+      {source === 'api' && (
+        <Pressable onPress={handleShareContact} disabled={isGeneratingLink}>
+          {isGeneratingLink ? (
+            <ActivityIndicator color="#ee1414" />
+          ) : (
+            <Text
+              style={[
+                styles.share,
+                {
+                  color: colors.text,
+                  backgroundColor: colors.primary,
+                },
+              ]}
+            >
+              Share Contact deep link
+            </Text>
+          )}
+        </Pressable>
+      )}
+
+      {source === 'local' && (
+        <Text
+          style={{
+            color: colors.text,
+            marginTop: 15,
+            textAlign: 'center',
+          }}
+        >
+          This contact is saved only on your device. Cross-device sharing
+          requires backend synchronization.
+        </Text>
+      )}
+
       {/* Contact Avatar with Edit Icon */}
       <View style={styles.avatarContainer}>
         <View
@@ -717,5 +882,12 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     borderRadius: 50,
+  },
+  share: {
+    padding: 14,
+    textAlign: 'center',
+    marginTop: 15,
+    borderRadius: 10,
+    fontSize: 16,
   },
 });

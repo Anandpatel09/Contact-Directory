@@ -8,3 +8,10 @@
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
 # Add any project specific keep options here:
+
+# AppsFlyer SDK rules
+-keep class com.appsflyer.** { *; }
+-keep class kotlin.jvm.internal.** { *; }
+
+# Google Play Install Referrer rules
+-keep public class com.android.installreferrer.** { *; }

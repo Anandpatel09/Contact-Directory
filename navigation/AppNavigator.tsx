@@ -28,18 +28,6 @@ type AppNavigatorProps = {
 };
 const AppNavigator = ({ onAuthenticatedReady }: AppNavigatorProps) => {
   const { user, loading } = useAuth();
-
-  // Check authentication before opening pending notification
-  // useEffect(() => {
-  //   if (!loading && user) {
-  //     // User is authenticated
-  //     setNotificationAuthReady(true);
-  //   } else {
-  //     // User is logged out or authentication is loading
-  //     setNotificationAuthReady(false);
-  //   }
-  // }, [user, loading]);
-
   useEffect(() => {
     if (!loading && user) {
       // User is authenticated
